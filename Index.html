@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="UTF-8">
+<title>SMS v2.0 — 생산 가능 수량</title>
+<style>
+/* ════════════════════════════════════════════════════════
+   [1] DESIGN TOKENS
+   ════════════════════════════════════════════════════════ */
+:root {
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #F7F9FB;
+  --bg-tertiary: #EDF1F5;
+  --bg-info: #E7F0F7;
+  --bg-success: #E5F4ED;
+  --bg-warning: #FDF1DF;
+  --bg-danger: #FBE7E7;
+  --bg-purple: #EFEAFC;
+  --text-primary: #1F2937;
+  --text-secondary: #6B7280;
+  --text-tertiary: #9CA3AF;
+  --text-info: #185FA5;
+  --text-success: #1D9E75;
+  --text-warning: #BA7517;
+  --text-danger: #C5403F;
+  --text-purple: #6B4FB6;
+  --border-tertiary: #E5E7EB;
+  --border-secondary: #D1D5DB;
+  --border-info: #185FA5;
+  --border-success: #1D9E75;
+  --border-warning: #BA7517;
+  --border-danger: #C5403F;
+  --border-purple: #6B4FB6;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --font: 'Malgun Gothic', '맑은 고딕', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Consolas', 'Menlo', monospace;
+}
+
+/* ════════════════════════════════════════════════════════
+   [2] BASE
+   ════════════════════════════════════════════════════════ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); background: var(--bg-primary); color: var(--text-primary); font-size: 13px; line-height: 1.6; }
+.app { max-width: 1200px; margin: 0 auto; }
+button { font-family: inherit; cursor: pointer; }
+select, input { font-family: inherit; }
+
+/* ════════════════════════════════════════════════════════
+   [3] LAYOUT
+   ════════════════════════════════════════════════════════ */
+.screen { display: none; }
+.screen.active { display: block; }
+.nav { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 0.5px solid var(--border-tertiary); margin-bottom: 1rem; }
+.nav-title { font-size: 14px; font-weight: 500; }
+.nav-back { font-size: 12px; color: var(--text-info); padding: 4px 10px; border-radius: var(--radius-md); border: 0.5px solid var(--border-info); background: transparent; }
+.nav-back:hover { background: var(--bg-info); }
+.nav-date { font-size: 11px; color: var(--text-tertiary); }
+.reset-btn { font-size: 12px; padding: 4px 12px; border-radius: var(--radius-md); border: 0.5px solid var(--border-secondary); background: transparent; color: var(--text-secondary); }
+.reset-btn:hover { background: var(--bg-secondary); }
+.px { padding: 0 16px 16px; }
+.version-tag { background: var(--bg-success); color: var(--text-success); padding: 1px 7px; border-radius: 8px; font-size: 10px; margin-left: 8px; vertical-align: middle; }
+
+/* ════════════════════════════════════════════════════════
+   [4] LOADING / ERROR / VALIDATION
+   ════════════════════════════════════════════════════════ */
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 5rem 1rem;
+  color: var(--text-tertiary);
+  font-size: 13px;
+}
+.spinner {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  animation: spin 1s steps(8) infinite;
+}
+.spinner i {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 3px;
+  height: 7px;
+  margin-left: -1.5px;
+  background: var(--text-info);
+  border-radius: 1.5px;
+  transform-origin: 1.5px 14px;
+}
+.spinner i:nth-child(1) { transform: rotate(0deg);   opacity: 1.0;  }
+.spinner i:nth-child(2) { transform: rotate(45deg);  opacity: 0.85; }
+.spinner i:nth-child(3) { transform: rotate(90deg);  opacity: 0.7;  }
+.spinner i:nth-child(4) { transform: rotate(135deg); opacity: 0.55; }
+.spinner i:nth-child(5) { transform: rotate(180deg); opacity: 0.4;  }
+.spinner i:nth-child(6) { transform: rotate(225deg); opacity: 0.3;  }
+.spinner i:nth-child(7) { transform: rotate(270deg); opacity: 0.2;  }
+.spinner i:nth-child(8) { transform: rotate(315deg); opacity: 0.15; }
+.loading-text { font-size: 13px; color: var(--text-secondary); }
+.loading-sub { font-size: 11px; color: var(--text-tertiary); margin-top: -4px; }
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.error-banner { background: var(--bg-danger); color: var(--text-danger); padding: 10px 14px; margin: 1rem 16px; border-radius: var(--radius-md); font-size: 12px; }
+.validation-panel { background: var(--bg-danger); border: 1px solid var(--border-danger); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin: 0 16px 1rem; }
+.validation-title { font-size: 14px; font-weight: 600; color: var(--text-danger); margin-bottom: 0.5rem; }
+.validation-list { list-style: disc inside; font-size: 12px; color: var(--text-danger); line-height: 1.8; max-height: 200px; overflow-y: auto; }
+.validation-note { font-size: 11px; color: var(--text-secondary); margin-top: 0.75rem; padding-top: 0.5rem; border-top: 0.5px solid var(--border-danger); }
+
+/* ════════════════════════════════════════════════════════
+   [5] HOME
+   ════════════════════════════════════════════════════════ */
+.home-hero { text-align: center; padding: 1.25rem 1rem 1rem; }
+.home-hero h2 { font-size: 18px; font-weight: 500; margin-bottom: 6px; }
+.home-hero p { font-size: 13px; color: var(--text-secondary); }
+.home-buttons { display: grid; grid-template-columns: 1fr; gap: 10px; max-width: 460px; margin: 0 auto; padding: 0 16px 24px; }
+.hbtn { border: 0.5px solid var(--border-tertiary); border-radius: var(--radius-lg); padding: 0.9rem 1rem; display: flex; align-items: center; gap: 14px; background: var(--bg-primary); transition: background 0.15s; text-align: left; width: 100%; }
+.hbtn:hover { background: var(--bg-secondary); }
+.hbtn.blue   { border-color: var(--border-info); }
+.hbtn.teal   { border-color: var(--border-success); }
+.hbtn.amber  { border-color: var(--border-warning); }
+.hbtn.purple { border-color: #C5B4F0; }
+.hbtn.gray   { border-color: var(--border-tertiary); }
+.hbtn-icon { width: 36px; height: 36px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; flex-shrink: 0; }
+.hbtn-icon.blue   { background: var(--bg-info); color: var(--text-info); }
+.hbtn-icon.teal   { background: var(--bg-success); color: var(--text-success); }
+.hbtn-icon.amber  { background: var(--bg-warning); color: var(--text-warning); }
+.hbtn-icon.purple { background: var(--bg-purple); color: var(--text-purple); }
+.hbtn-icon.gray   { background: var(--bg-secondary); color: var(--text-secondary); }
+.hbtn-text { flex: 1; }
+.hbtn-title { font-size: 14px; font-weight: 500; margin-bottom: 3px; }
+.hbtn-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+.hbtn-arrow { font-size: 16px; color: var(--text-tertiary); }
+
+/* ════════════════════════════════════════════════════════
+   [6] SHARED — Cards, Tables, Search
+   ════════════════════════════════════════════════════════ */
+.card { background: var(--bg-primary); border: 0.5px solid var(--border-tertiary); border-radius: var(--radius-lg); padding: 1rem 1.1rem; }
+.ct { font-size: 11px; font-weight: 500; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.75rem; }
+.layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.note { font-size: 11px; color: var(--text-tertiary); margin-top: 8px; }
+
+.search-row { position: relative; margin-bottom: 0.5rem; }
+.search-input { width: 100%; font-size: 12px; padding: 6px 10px 6px 28px; border: 0.5px solid var(--border-secondary); border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-primary); outline: none; }
+.search-input:focus { border-color: var(--border-info); }
+.search-icon { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--text-tertiary); pointer-events: none; }
+.clear-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--text-tertiary); background: none; border: none; padding: 2px 5px; display: none; }
+.clear-btn.visible { display: block; }
+.search-meta { font-size: 10px; color: var(--text-tertiary); margin-top: 4px; margin-bottom: 8px; }
+
+.scroll-card { display: flex; flex-direction: column; max-height: 540px; }
+.scroll-area { flex: 1; overflow-y: auto; min-height: 0; padding-right: 4px; }
+
+.tbl { width: 100%; font-size: 12px; border-collapse: collapse; }
+.tbl thead { position: sticky; top: 0; background: var(--bg-primary); z-index: 1; }
+.tbl th { font-size: 11px; font-weight: 400; color: var(--text-tertiary); text-align: left; padding: 6px 0; border-bottom: 0.5px solid var(--border-tertiary); }
+.tbl td { padding: 5px 0; vertical-align: middle; }
+.tbl tr + tr td { border-top: 0.5px solid var(--border-tertiary); }
+.tbl .empty { text-align: center; padding: 20px 0; color: var(--text-tertiary); font-size: 12px; }
+.bar-bg { width: 50px; height: 5px; background: var(--bg-secondary); border-radius: 3px; display: inline-block; vertical-align: middle; }
+.bar-fill { height: 5px; border-radius: 3px; }
+
+/* 배지 */
+.pill { font-size: 10px; padding: 2px 7px; border-radius: 10px; display: inline-block; }
+.pill-ok     { background: var(--bg-success); color: var(--text-success); }
+.pill-warn   { background: var(--bg-warning); color: var(--text-warning); }
+.pill-danger { background: var(--bg-danger); color: var(--text-danger); }
+.pill-info   { background: var(--bg-info); color: var(--text-info); }
+.pill-purple { background: var(--bg-purple); color: var(--text-purple); }
+
+/* [v2 신규] item_type 배지 */
+.type-badge { font-size: 9px; padding: 1px 5px; border-radius: 8px; margin-left: 4px; font-weight: 500; }
+.type-finished { background: var(--bg-info); color: var(--text-info); }
+.type-semi     { background: var(--bg-warning); color: var(--text-warning); }
+.type-raw      { background: var(--bg-success); color: var(--text-success); }
+.type-group    { background: var(--bg-purple); color: var(--text-purple); }
+
+.text-ok     { color: var(--text-success); }
+.text-warn   { color: var(--text-warning); }
+.text-danger { color: var(--text-danger); }
+.text-info   { color: var(--text-info); }
+.text-purple { color: var(--text-purple); }
+.highlight   { background: var(--bg-warning); padding: 0 2px; border-radius: 2px; }
+
+/* ════════════════════════════════════════════════════════
+   [7] SIM1 — 단일 시뮬레이터
+   ════════════════════════════════════════════════════════ */
+.sim-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.sim-row label { font-size: 13px; color: var(--text-secondary); min-width: 60px; }
+.sim-row select { flex: 1; font-size: 13px; padding: 5px 8px; border: 0.5px solid var(--border-secondary); border-radius: var(--radius-md); background: var(--bg-primary); }
+.sim-row input[type=range] { flex: 1; }
+.qty-out { font-size: 13px; font-weight: 500; min-width: 32px; text-align: right; }
+.result-box { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 0.75rem 1rem; margin-top: 0.75rem; }
+.rb-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 2px; }
+.rb-value { font-size: 26px; font-weight: 500; }
+.rb-sub { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+.target-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.target-row label { font-size: 11px; color: var(--text-secondary); }
+.target-row select { font-size: 12px; padding: 3px 8px; border: 0.5px solid var(--border-secondary); border-radius: var(--radius-md); background: var(--bg-primary); }
+.inbound-detail { margin-top: 8px; font-size: 11px; line-height: 1.7; }
+.inbound-detail .item { display: flex; justify-content: space-between; padding: 3px 0; border-top: 0.5px dashed var(--border-tertiary); }
+.inbound-detail .item:first-child { border-top: none; }
+
+/* === 입고 선택 카드 (체크박스 동적 계산) === */
+.ib-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 10px; }
+.ib-card-title { font-size: 11px; font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 6px; }
+.ib-card-sub { font-size: 10px; font-weight: 400; color: var(--text-tertiary); }
+.ib-card-actions { display: flex; gap: 4px; }
+.ib-mini-btn { font-size: 10px; padding: 3px 8px; border: 0.5px solid var(--border-secondary); border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); cursor: pointer; }
+.ib-mini-btn:hover { background: var(--bg-secondary); border-color: var(--border-info); color: var(--text-info); }
+
+.ib-list-wrap { max-height: 180px; overflow-y: auto; padding-right: 4px; }
+.ib-list-wrap::-webkit-scrollbar { width: 6px; }
+.ib-list-wrap::-webkit-scrollbar-track { background: var(--bg-secondary); border-radius: 3px; }
+.ib-list-wrap::-webkit-scrollbar-thumb { background: var(--border-secondary); border-radius: 3px; }
+.ib-list-wrap::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+
+.ib-checklist { list-style: none; margin: 0; padding: 0; }
+.ib-checklist li { padding: 6px 4px; border-top: 0.5px solid var(--border-tertiary); }
+.ib-checklist li:first-child { border-top: none; }
+.ib-checklist li.empty { text-align: center; color: var(--text-tertiary); font-size: 11px; padding: 14px 0; border-top: none; }
+
+.ib-row-label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; user-select: none; }
+.ib-row-label input[type=checkbox] { margin: 2px 0 0 0; cursor: pointer; flex-shrink: 0; accent-color: var(--text-info); width: 14px; height: 14px; }
+.ib-row-info { flex: 1; min-width: 0; }
+.ib-row-name { font-size: 11px; font-weight: 500; color: var(--text-primary); display: flex; align-items: center; gap: 4px; }
+.ib-row-meta { font-size: 10px; color: var(--text-tertiary); margin-top: 1px; display: flex; gap: 8px; flex-wrap: wrap; }
+.ib-row-qty { font-size: 11px; font-weight: 500; color: var(--text-info); flex-shrink: 0; }
+
+.ib-row-label.unchecked .ib-row-name,
+.ib-row-label.unchecked .ib-row-qty { color: var(--text-tertiary); }
+.ib-row-label.unchecked .ib-row-name { text-decoration: line-through; }
+
+.ib-card-note { font-size: 10px; color: var(--text-tertiary); margin-top: 6px; padding-top: 6px; border-top: 0.5px dashed var(--border-tertiary); }
+.bom-list { list-style: none; margin-top: 0.75rem; max-height: 240px; overflow-y: auto; padding-right: 6px; }
+.bom-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; font-size: 12px; border-top: 0.5px solid var(--border-tertiary); }
+.bom-list li:first-child { border-top: none; }
+.bom-name { flex: 1; min-width: 0; }
+.bom-name-text { display: flex; align-items: center; gap: 4px; }
+.bom-meta { color: var(--text-secondary); font-size: 11px; }
+
+/* ════════════════════════════════════════════════════════
+   [8] SIM2 — 멀티 시뮬레이터
+   ════════════════════════════════════════════════════════ */
+.prod-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.prod-label { font-size: 13px; font-weight: 500; min-width: 90px; flex-shrink: 0; }
+.prod-qty { font-size: 13px; font-weight: 500; min-width: 36px; text-align: right; }
+.prod-max { font-size: 11px; color: var(--text-tertiary); min-width: 50px; text-align: right; }
+.prod-row input[type=range] { flex: 1; }
+.bottleneck { background: var(--bg-warning); border-radius: var(--radius-md); padding: 7px 10px; font-size: 12px; color: var(--text-warning); margin-top: 8px; }
+.rem-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 6px; margin-top: 0.75rem; }
+.rem-chip { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 6px 8px; text-align: center; }
+.rc-label { font-size: 10px; color: var(--text-tertiary); }
+.rc-val { font-size: 14px; font-weight: 500; }
+.rc-val.zero { color: var(--text-tertiary); }
+
+/* type 필터 토글 */
+.type-filter { display: flex; gap: 4px; margin-bottom: 8px; }
+.type-filter button { font-size: 10px; padding: 3px 8px; border-radius: 8px; border: 0.5px solid var(--border-secondary); background: transparent; color: var(--text-secondary); }
+.type-filter button.active { background: var(--text-info); color: white; border-color: var(--text-info); }
+
+/* ════════════════════════════════════════════════════════
+   [9] INV — 자재 현황
+   ════════════════════════════════════════════════════════ */
+.alert-box { background: var(--bg-danger); border-radius: var(--radius-md); padding: 8px 12px; font-size: 12px; color: var(--text-danger); margin-bottom: 1rem; }
+.inbound-row-list { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-size: 12px; }
+.inbound-row-list + .inbound-row-list { border-top: 0.5px solid var(--border-tertiary); }
+.ib-mat { color: var(--text-primary); }
+.ib-date { color: var(--text-tertiary); font-size: 11px; }
+.ib-qty { font-weight: 500; color: var(--text-info); }
+
+/* ════════════════════════════════════════════════════════
+   [10] SCHEDULE — 입고 일정 (v1.3 동일)
+   ════════════════════════════════════════════════════════ */
+.summary-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1rem; }
+.summary-card { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 0.6rem 0.85rem; }
+.sc-label { font-size: 10px; color: var(--text-secondary); margin-bottom: 2px; }
+.sc-value { font-size: 18px; font-weight: 500; }
+.sc-sub { font-size: 10px; color: var(--text-tertiary); margin-top: 1px; }
+
+.toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
+.view-toggle { display: flex; border: 0.5px solid var(--border-secondary); border-radius: var(--radius-md); overflow: hidden; }
+.view-btn { font-size: 11px; padding: 5px 12px; background: transparent; border: none; color: var(--text-secondary); border-right: 0.5px solid var(--border-secondary); }
+.view-btn:last-child { border-right: none; }
+.view-btn.active { background: var(--bg-info); color: var(--text-info); font-weight: 500; }
+.view-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.month-nav { display: flex; align-items: center; gap: 8px; }
+.month-btn { font-size: 14px; padding: 4px 10px; border: 0.5px solid var(--border-secondary); border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); }
+.month-btn:hover { background: var(--bg-secondary); }
+.month-label { font-size: 13px; font-weight: 500; min-width: 100px; text-align: center; }
+
+.logic-banner { background: var(--bg-info); border-radius: var(--radius-md); padding: 8px 12px; margin-bottom: 1rem; display: flex; align-items: flex-start; gap: 10px; }
+.logic-banner .icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+.logic-banner .text { font-size: 11px; color: var(--text-info); line-height: 1.6; }
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal-head { font-size: 10px; font-weight: 500; color: var(--text-tertiary); text-align: center; padding: 4px 0; }
+.cal-head.sun { color: #C5403F; }
+.cal-head.sat { color: #185FA5; }
+.cal-day { aspect-ratio: 1/1; border: 0.5px solid var(--border-tertiary); border-radius: var(--radius-md); padding: 3px 4px; display: flex; flex-direction: column; min-height: 56px; }
+.cal-day.other-month { background: var(--bg-secondary); border-color: transparent; }
+.cal-day.today { border: 1.5px solid var(--border-info); background: var(--bg-info); }
+.cal-day.has-events { border-color: var(--border-warning); }
+.cal-day.has-events.today { border-color: var(--border-info); }
+.cal-day.past-overdue { border-color: var(--border-danger); background: var(--bg-danger); }
+.cal-day-num { font-size: 11px; color: var(--text-secondary); margin-bottom: 2px; }
+.cal-day.today .cal-day-num { color: var(--text-info); font-weight: 600; }
+.cal-day.past-overdue .cal-day-num { color: var(--text-danger); }
+.cal-day-num.sun { color: #C5403F; }
+.cal-day-num.sat { color: #185FA5; }
+.event-mini { font-size: 9px; line-height: 1.3; padding: 1px 3px; border-radius: 2px; margin-bottom: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.event-mini.scheduled    { background: var(--bg-warning); color: var(--text-warning); }
+.event-mini.done         { background: var(--bg-success); color: var(--text-success); }
+.event-mini.delayed      { background: var(--bg-danger); color: var(--text-danger); }
+.event-mini.auto-delayed { background: var(--bg-danger); color: var(--text-danger); border: 1px dashed var(--text-danger); }
+.event-more { font-size: 9px; color: var(--text-tertiary); }
+
+.right-col { display: flex; flex-direction: column; gap: 10px; max-height: 640px; }
+.upcoming-scroll { max-height: 260px; overflow-y: auto; padding-right: 4px; }
+.upcoming-item { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; border-top: 0.5px solid var(--border-tertiary); }
+.upcoming-item:first-child { border-top: none; }
+.up-date-block { border-radius: var(--radius-md); padding: 4px 8px; min-width: 48px; text-align: center; flex-shrink: 0; }
+.up-date-block.overdue { background: var(--bg-danger); }
+.up-date-block.urgent  { background: var(--bg-danger); }
+.up-date-block.near    { background: var(--bg-warning); }
+.up-date-block.future  { background: var(--bg-info); }
+.up-date-month { font-size: 9px; font-weight: 500; }
+.up-date-day { font-size: 15px; font-weight: 600; line-height: 1; }
+.up-date-block.overdue .up-date-month, .up-date-block.overdue .up-date-day { color: var(--text-danger); }
+.up-date-block.urgent  .up-date-month, .up-date-block.urgent  .up-date-day { color: var(--text-danger); }
+.up-date-block.near    .up-date-month, .up-date-block.near    .up-date-day { color: var(--text-warning); }
+.up-date-block.future  .up-date-month, .up-date-block.future  .up-date-day { color: var(--text-info); }
+.up-info { flex: 1; min-width: 0; }
+.up-mat { font-size: 12px; font-weight: 500; }
+.up-meta { font-size: 10px; color: var(--text-tertiary); margin-top: 2px; display: flex; gap: 6px; flex-wrap: wrap; }
+.up-qty { font-size: 12px; font-weight: 500; color: var(--text-info); flex-shrink: 0; }
+.status-pill { font-size: 9px; padding: 1px 6px; border-radius: 8px; }
+.status-pill.scheduled    { background: var(--bg-warning); color: var(--text-warning); }
+.status-pill.delayed      { background: var(--bg-danger); color: var(--text-danger); }
+.status-pill.auto-delayed { background: var(--bg-danger); color: var(--text-danger); border: 1px dashed var(--text-danger); }
+
+.legend { display: flex; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--bg-secondary); border-radius: var(--radius-md); margin-top: 8px; font-size: 10px; }
+.legend-item { display: flex; align-items: center; gap: 4px; color: var(--text-secondary); }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+.ld-scheduled { background: var(--text-warning); }
+.ld-delayed   { background: var(--text-danger); }
+.ld-done      { background: var(--text-success); }
+.ld-auto      { background: var(--bg-danger); border: 1.5px dashed var(--text-danger); }
+
+/* ════════════════════════════════════════════════════════
+   [11] BOM TREE — 신규 화면 [v2]
+   ════════════════════════════════════════════════════════ */
+.tree-container { padding: 1rem; background: var(--bg-secondary); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 12px; line-height: 1.9; }
+.tree-node { padding-left: 1.25rem; position: relative; }
+.tree-node.root { padding-left: 0; }
+.tree-line { position: absolute; left: 0; top: 0; }
+.tree-icon { font-size: 11px; color: var(--text-tertiary); }
+.tree-code { font-weight: 500; }
+.tree-stock { color: var(--text-info); font-size: 11px; }
+.tree-qty { color: var(--text-tertiary); font-size: 11px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- 로딩 / 에러 / 무결성 -->
+  <div id="loading" class="loading">
+    <div class="spinner"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="loading-text">데이터를 불러오는 중...</div>
+    <div class="loading-sub">Sheets에서 5개 탭을 읽고 무결성을 검증하고 있습니다</div>
+  </div>
+  <div id="error-banner" class="error-banner" style="display:none;"></div>
+  <div id="validation-panel" class="validation-panel" style="display:none;">
+    <div class="validation-title">⚠ 데이터 무결성 오류 발견</div>
+    <ul class="validation-list" id="validation-list"></ul>
+    <div class="validation-note">
+      Sheets에서 데이터를 수정한 후 페이지를 새로고침하면 다시 검증됩니다.
+      시뮬레이터는 오류가 있어도 동작하지만 결과가 부정확할 수 있습니다.
+    </div>
+  </div>
+
+  <!-- ══ 홈 ══ -->
+  <div class="screen" id="screen-home">
+    <div class="nav">
+      <div class="nav-title">SCM Monitoring System<span class="version-tag">v2.0</span></div>
+      <div class="nav-date" id="nav-today"></div>
+    </div>
+    <div class="home-hero">
+      <h2>무엇을 확인할까요?</h2>
+      <p>아래 메뉴에서 원하는 기능을 선택하세요</p>
+    </div>
+    <div class="home-buttons">
+      <button class="hbtn blue" data-target="screen-sim1">
+        <div class="hbtn-icon blue">①</div>
+        <div class="hbtn-text">
+          <div class="hbtn-title">단일 제품 시뮬레이터</div>
+          <div class="hbtn-desc">제품 하나를 선택해 생산 수량 조정 → 다른 제품 가능 수량과 입고 후 추가 생산량 확인</div>
+        </div>
+        <div class="hbtn-arrow">›</div>
+      </button>
+      <button class="hbtn teal" data-target="screen-sim2">
+        <div class="hbtn-icon teal">②</div>
+        <div class="hbtn-text">
+          <div class="hbtn-title">멀티 제품 시뮬레이터</div>
+          <div class="hbtn-desc">여러 제품 동시 설정 → 자재 소요량 합산 (BOM 트리 자동 펼치기)</div>
+        </div>
+        <div class="hbtn-arrow">›</div>
+      </button>
+      <button class="hbtn amber" data-target="screen-inv">
+        <div class="hbtn-icon amber">③</div>
+        <div class="hbtn-text">
+          <div class="hbtn-title">자재 현황</div>
+          <div class="hbtn-desc">원자재·반제품 재고, 안전재고 비교, 입고 후 재고 예측</div>
+        </div>
+        <div class="hbtn-arrow">›</div>
+      </button>
+      <button class="hbtn purple" data-target="screen-schedule">
+        <div class="hbtn-icon purple">④</div>
+        <div class="hbtn-text">
+          <div class="hbtn-title">입고 일정</div>
+          <div class="hbtn-desc">월별 캘린더, 다가오는 입고, 자재별 타임라인 (지연 자동 감지)</div>
+        </div>
+        <div class="hbtn-arrow">›</div>
+      </button>
+      <button class="hbtn gray" data-target="screen-bom">
+        <div class="hbtn-icon gray">⑤</div>
+        <div class="hbtn-text">
+          <div class="hbtn-title">BOM 탐색기 <span style="font-size:10px;color:var(--text-success);">[v2 신규]</span></div>
+          <div class="hbtn-desc">완제품의 BOM 트리 시각화 (반제품·호환 그룹 펼치기)</div>
+        </div>
+        <div class="hbtn-arrow">›</div>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ 단일 시뮬레이터 ══ -->
+  <div class="screen" id="screen-sim1">
+    <div class="nav">
+      <button class="nav-back" data-target="screen-home">← 홈</button>
+      <div class="nav-title">단일 제품 시뮬레이터</div>
+      <div class="nav-date" id="sim1-today"></div>
+    </div>
+    <div class="px">
+      <div class="layout">
+        <div class="card">
+          <div class="ct">생산 시뮬레이터</div>
+          <div class="sim-row">
+            <label>생산 제품</label>
+            <select id="s1-prod"></select>
+          </div>
+          <div class="sim-row">
+            <label>생산 수량</label>
+            <input type="range" id="s1-qty" min="0" max="100" value="0">
+            <span class="qty-out" id="s1-disp">0</span>
+          </div>
+          <div class="result-box">
+            <div class="rb-label">입고 후 추가 생산 가능</div>
+            <div class="rb-value text-warn" id="s1-after">+0개</div>
+            <div class="inbound-detail" id="s1-inbound"></div>
+          </div>
+
+          <!-- 입고 선택 패널 (체크박스로 동적 계산) -->
+          <div class="card" id="s1-ib-card" style="margin-top:0.75rem;display:none;">
+            <div class="ib-card-head">
+              <div class="ib-card-title">
+                입고 일정 선택
+                <span class="ib-card-sub" id="s1-ib-count"></span>
+              </div>
+              <div class="ib-card-actions">
+                <button class="ib-mini-btn" id="s1-ib-all">전체 선택</button>
+                <button class="ib-mini-btn" id="s1-ib-none">전체 해제</button>
+              </div>
+            </div>
+            <div class="ib-list-wrap">
+              <ul class="ib-checklist" id="s1-ib-list"></ul>
+            </div>
+            <div class="ib-card-note">선택한 입고만 합산하여 추가 생산 가능 수량을 계산합니다</div>
+          </div>
+          <div class="result-box">
+            <div class="target-row">
+              <label>대상 제품</label>
+              <select id="s1-target"></select>
+            </div>
+            <div class="rb-label" id="s1-target-label">생산 후 가능 수량</div>
+            <div class="rb-value text-ok" id="s1-target-result">0 개</div>
+            <div class="rb-sub" id="s1-target-sub"></div>
+          </div>
+          <div class="ct" style="margin-top:1rem;margin-bottom:0.5rem;" id="s1-bom-title">BOM 충족 현황</div>
+          <ul class="bom-list" id="s1-bom"></ul>
+        </div>
+        <div class="card scroll-card">
+          <div class="ct">자재 재고 현황</div>
+          <div class="search-row">
+            <span class="search-icon">🔍</span>
+            <input type="text" class="search-input" id="s1-search" placeholder="자재명 검색...">
+            <button class="clear-btn" data-clear="s1-search">×</button>
+          </div>
+          <div class="search-meta" id="s1-meta">전체 자재</div>
+          <div class="scroll-area">
+            <table class="tbl">
+              <thead><tr><th>자재명</th><th>재고</th><th>여유</th><th></th></tr></thead>
+              <tbody id="s1-mat-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 멀티 시뮬레이터 ══ -->
+  <div class="screen" id="screen-sim2">
+    <div class="nav">
+      <button class="nav-back" data-target="screen-home">← 홈</button>
+      <div class="nav-title">멀티 제품 시뮬레이터</div>
+      <button class="reset-btn" id="s2-reset">초기화</button>
+    </div>
+    <div class="px">
+      <div class="two-col">
+        <div class="card scroll-card">
+          <div class="ct">생산 수량 설정</div>
+          <div class="search-row">
+            <span class="search-icon">🔍</span>
+            <input type="text" class="search-input" id="s2-prod-search" placeholder="제품명 검색...">
+            <button class="clear-btn" data-clear="s2-prod-search">×</button>
+          </div>
+          <div class="search-meta" id="s2-prod-meta">전체 제품</div>
+          <div class="scroll-area" id="s2-sliders"></div>
+          <div class="note">최대값 = 현재 재고 + 반제품 추가 생산 가능량 합산</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;max-height:540px;">
+          <div class="card scroll-card" style="flex:2;">
+            <div class="ct">자재 소요 vs 재고</div>
+            <div class="type-filter">
+              <button class="active" data-type-filter="all">전체</button>
+              <button data-type-filter="raw">원자재</button>
+              <button data-type-filter="semi">반제품</button>
+            </div>
+            <div class="search-row">
+              <span class="search-icon">🔍</span>
+              <input type="text" class="search-input" id="s2-mat-search" placeholder="자재명 검색...">
+              <button class="clear-btn" data-clear="s2-mat-search">×</button>
+            </div>
+            <div class="search-meta" id="s2-mat-meta">전체 자재</div>
+            <div class="scroll-area">
+              <table class="tbl">
+                <thead><tr><th>자재</th><th>재고</th><th>소요</th><th>잔여</th><th></th></tr></thead>
+                <tbody id="s2-mat-tbody"></tbody>
+              </table>
+            </div>
+            <div class="bottleneck" id="s2-bottleneck" style="display:none;"></div>
+          </div>
+          <div class="card" style="flex:1;">
+            <div class="ct">생산 후 추가 가능 수량</div>
+            <div class="rem-grid" id="s2-rem-grid"></div>
+            <div class="note">잔여 재고 기준 단독 최대 생산량</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 자재 현황 ══ -->
+  <div class="screen" id="screen-inv">
+    <div class="nav">
+      <button class="nav-back" data-target="screen-home">← 홈</button>
+      <div class="nav-title">자재 현황</div>
+      <div class="nav-date" id="inv-today"></div>
+    </div>
+    <div class="px">
+      <div class="alert-box" id="inv-alert" style="display:none;"></div>
+      <div class="two-col">
+        <div class="card scroll-card">
+          <div class="ct">자재 재고 현황</div>
+          <div class="type-filter">
+            <button class="active" data-inv-filter="all">전체</button>
+            <button data-inv-filter="raw">원자재</button>
+            <button data-inv-filter="semi">반제품</button>
+          </div>
+          <div class="search-row">
+            <span class="search-icon">🔍</span>
+            <input type="text" class="search-input" id="inv-search" placeholder="자재명 검색...">
+            <button class="clear-btn" data-clear="inv-search">×</button>
+          </div>
+          <div class="search-meta" id="inv-meta">전체 자재</div>
+          <div class="scroll-area">
+            <table class="tbl">
+              <thead><tr><th>자재명</th><th>재고</th><th>안전</th><th>여유</th><th></th></tr></thead>
+              <tbody id="inv-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card">
+            <div class="ct">다가오는 입고</div>
+            <div id="inv-inbound-list"></div>
+          </div>
+          <div class="card">
+            <div class="ct">입고 후 재고 예측</div>
+            <table class="tbl">
+              <thead><tr><th>자재명</th><th>현재고</th><th>입고예정</th><th>예측재고</th></tr></thead>
+              <tbody id="inv-forecast-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 입고 일정 ══ -->
+  <div class="screen" id="screen-schedule">
+    <div class="nav">
+      <button class="nav-back" data-target="screen-home">← 홈</button>
+      <div class="nav-title">입고 일정</div>
+      <div class="nav-date" id="sch-today"></div>
+    </div>
+    <div class="px">
+      <div class="logic-banner">
+        <span class="icon">💡</span>
+        <div class="text">
+          <strong>지연 위험 자동 감지</strong> —
+          ① 관리자가 직접 "지연"으로 입력한 건 + ② 입고 예정일이 오늘보다 지났는데 아직 "예정" 상태인 건을 합산.
+        </div>
+      </div>
+      <div class="summary-row">
+        <div class="summary-card"><div class="sc-label">이번 달 입고 예정</div><div class="sc-value" id="sm-scheduled">—</div><div class="sc-sub" id="sm-scheduled-sub">—</div></div>
+        <div class="summary-card"><div class="sc-label">7일 이내 도착</div><div class="sc-value text-warn" id="sm-7days">—</div><div class="sc-sub text-warn" id="sm-7days-sub">—</div></div>
+        <div class="summary-card"><div class="sc-label">지연 위험</div><div class="sc-value text-danger" id="sm-delayed">—</div><div class="sc-sub" id="sm-delayed-sub">—</div></div>
+        <div class="summary-card"><div class="sc-label">이번 달 완료</div><div class="sc-value text-ok" id="sm-done">—</div><div class="sc-sub" id="sm-done-sub">—</div></div>
+      </div>
+      <div class="toolbar">
+        <div class="view-toggle">
+          <button class="view-btn active">월</button>
+          <button class="view-btn" disabled>주</button>
+          <button class="view-btn" disabled>리스트</button>
+        </div>
+        <div class="month-nav">
+          <button class="month-btn" id="prev-m">‹</button>
+          <span class="month-label" id="month-label">—</span>
+          <button class="month-btn" id="next-m">›</button>
+        </div>
+        <div style="flex:1;"></div>
+        <div class="search-row" style="flex:0;width:220px;margin-bottom:0;">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="search-input" id="sch-q" placeholder="자재명으로 필터...">
+        </div>
+      </div>
+      <div class="layout">
+        <div class="card">
+          <div class="ct">월별 캘린더</div>
+          <div class="cal-grid">
+            <div class="cal-head sun">일</div><div class="cal-head">월</div><div class="cal-head">화</div><div class="cal-head">수</div><div class="cal-head">목</div><div class="cal-head">금</div><div class="cal-head sat">토</div>
+          </div>
+          <div class="cal-grid" id="cal-body" style="margin-top:3px;"></div>
+          <div class="legend">
+            <div class="legend-item"><span class="legend-dot ld-scheduled"></span>예정</div>
+            <div class="legend-item"><span class="legend-dot ld-delayed"></span>지연(명시)</div>
+            <div class="legend-item"><span class="legend-dot ld-auto"></span>자동 감지</div>
+            <div class="legend-item"><span class="legend-dot ld-done"></span>완료</div>
+          </div>
+        </div>
+        <div class="right-col">
+          <div class="card">
+            <div class="ct">다가오는 입고 / 지연 현황</div>
+            <div class="upcoming-scroll" id="sch-upcoming"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ BOM 탐색기 [v2 신규] ══ -->
+  <div class="screen" id="screen-bom">
+    <div class="nav">
+      <button class="nav-back" data-target="screen-home">← 홈</button>
+      <div class="nav-title">BOM 탐색기</div>
+      <div class="nav-date" id="bom-today"></div>
+    </div>
+    <div class="px">
+      <div class="layout">
+        <div class="card scroll-card">
+          <div class="ct">완제품 / 반제품 목록</div>
+          <div class="search-row">
+            <span class="search-icon">🔍</span>
+            <input type="text" class="search-input" id="bom-search" placeholder="제품명 검색...">
+            <button class="clear-btn" data-clear="bom-search">×</button>
+          </div>
+          <div class="search-meta" id="bom-meta">전체</div>
+          <div class="scroll-area" id="bom-list"></div>
+        </div>
+        <div class="card" style="max-height:540px;overflow-y:auto;">
+          <div class="ct" id="bom-tree-title">제품을 선택하세요</div>
+          <div id="bom-tree"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════
+   [1] STATE — 전역 상태
+   ════════════════════════════════════════════════════════ */
+const State = {
+  // [v2] 5개 탭 데이터
+  items: [],         // 통합 마스터
+  groups: [],        // 호환 자재 그룹
+  bom: [],           // parent/child 관계
+  inventory: [],     // 재고 (raw + semi)
+  inbound: [],       // 입고 일정
+  today: '',
+  validation: { ok: true, errors: [] },
+
+  // 인덱스 (조회 성능)
+  bomByParent: {},   // { parent_code: [bom rows] }
+  groupMembers: {},  // { group_code: [members sorted by priority] }
+  itemTypeMap: {},   // { item_code: 'finished'|'semi'|'raw' }
+  itemNameMap: {},   // { item_code: item_name }
+  groupNameMap: {},  // { group_code: group_name }
+
+  // 화면별 상태
+  sim1: { search: '', selectedInbounds: null },  // selectedInbounds: Set<inboundIndex>, null = 초기화 전
+  sim2: { qtyMap: {}, prodSearch: '', matSearch: '', typeFilter: 'all' },
+  inv:  { search: '', typeFilter: 'all' },
+  sch:  { year: 0, month: 0, search: '' },
+  bom:  { search: '', selected: null },
+};
+
+
+/* ════════════════════════════════════════════════════════
+   [2] UTILITIES — 헬퍼
+   ════════════════════════════════════════════════════════ */
+const $ = id => document.getElementById(id);
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  })[c]);
+}
+
+function highlight(text, q) {
+  if (!q) return escapeHtml(text);
+  const lower = text.toLowerCase();
+  const idx = lower.indexOf(q.toLowerCase());
+  if (idx === -1) return escapeHtml(text);
+  return escapeHtml(text.substring(0, idx))
+       + '<span class="highlight">' + escapeHtml(text.substring(idx, idx + q.length)) + '</span>'
+       + escapeHtml(text.substring(idx + q.length));
+}
+
+function parseDate(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+function daysDiff(aISO, bISO) {
+  return Math.round((parseDate(aISO).getTime() - parseDate(bISO).getTime()) / 86400000);
+}
+function formatMonthDay(iso) {
+  const d = parseDate(iso);
+  return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+}
+function isSameMonth(iso, year, month) {
+  return iso.startsWith(year + '-' + String(month).padStart(2, '0'));
+}
+
+function buildIndexes() {
+  // BOM by parent
+  State.bomByParent = {};
+  State.bom.forEach(b => {
+    if (!State.bomByParent[b.parent_code]) State.bomByParent[b.parent_code] = [];
+    State.bomByParent[b.parent_code].push(b);
+  });
+
+  // Group members (priority 순)
+  State.groupMembers = {};
+  State.groups.forEach(g => {
+    if (!State.groupMembers[g.group_code]) State.groupMembers[g.group_code] = [];
+    State.groupMembers[g.group_code].push(g);
+  });
+  Object.keys(State.groupMembers).forEach(code => {
+    State.groupMembers[code].sort((a, b) => a.priority - b.priority);
+  });
+
+  // 이름/타입 맵
+  State.itemTypeMap = {};
+  State.itemNameMap = {};
+  State.items.forEach(it => {
+    State.itemTypeMap[it.item_code] = it.item_type;
+    State.itemNameMap[it.item_code] = it.item_name;
+  });
+
+  State.groupNameMap = {};
+  State.groups.forEach(g => { State.groupNameMap[g.group_code] = g.group_name; });
+}
+
+function getItemName(code) { return State.itemNameMap[code] || code; }
+function getGroupName(code) { return State.groupNameMap[code] || code; }
+function getItemType(code) { return State.itemTypeMap[code] || 'raw'; }
+
+// 타입 배지 HTML
+function typeBadge(type) {
+  const labels = { finished: '완제품', semi: '반제품', raw: '원자재', group: '그룹' };
+  return `<span class="type-badge type-${type}">${labels[type] || type}</span>`;
+}
+
+
+/* ════════════════════════════════════════════════════════
+   [3] CALCULATION — 프론트엔드 재귀 계산 (백엔드와 동일)
+   ════════════════════════════════════════════════════════
+   슬라이더 조작 시마다 백엔드 호출하면 지연되므로,
+   초기 데이터 로드 후엔 프론트에서 직접 계산. */
+
+const Calc = {
+  inventoryToMap(inventoryList) {
+    const map = {};
+    inventoryList.forEach(it => { map[it.item_code] = it.current_stock; });
+    return map;
+  },
+
+  // 핵심 재귀 함수: "이 item을 몇 개 가용한가?"
+  available(itemCode, invMap, visited, cache) {
+    if (cache[itemCode] !== undefined) return cache[itemCode];
+    if (visited.has(itemCode)) {
+      cache[itemCode] = 0;
+      return 0;  // 순환 참조 시 0 처리 (validateBOM에서 이미 경고됨)
+    }
+
+    const stock = invMap[itemCode] || 0;
+    const children = State.bomByParent[itemCode] || [];
+
+    if (children.length === 0) {
+      cache[itemCode] = stock;
+      return stock;
+    }
+
+    const nextVisited = new Set([...visited, itemCode]);
+    const producible = Math.min.apply(null, children.map(child => {
+      let childAvail;
+      if (child.child_type === 'group') {
+        const members = State.groupMembers[child.child_code] || [];
+        childAvail = members.reduce((sum, m) => {
+          const memberAvail = Calc.available(m.member_code, invMap, nextVisited, cache);
+          return sum + (memberAvail * m.conversion_rate);
+        }, 0);
+      } else {
+        childAvail = Calc.available(child.child_code, invMap, nextVisited, cache);
+      }
+      return Math.floor(childAvail / child.qty_per_unit);
+    }));
+
+    const result = stock + Math.max(0, producible);
+    cache[itemCode] = result;
+    return result;
+  },
+
+  // BOM 펼치기: "이 item을 N개 만들 때 원자재가 얼마나 필요한가"
+  expandToRaw(itemCode, qty) {
+    const result = {};
+    function recurse(code, amount, visited) {
+      if (visited.has(code)) return;
+      const next = new Set([...visited, code]);
+
+      const children = State.bomByParent[code] || [];
+      if (children.length === 0) {
+        result[code] = (result[code] || 0) + amount;
+        return;
+      }
+      children.forEach(child => {
+        const needed = child.qty_per_unit * amount;
+        if (child.child_type === 'group') {
+          // 그룹: priority 순으로 멤버 자재 소진 (간이 버전 — 첫 멤버에 누적)
+          const members = State.groupMembers[child.child_code] || [];
+          if (members.length > 0) {
+            // 단순화: priority 1번 멤버에 전부 누적
+            // (실제 소진 분배는 백엔드 calcMulti에서 정확히 처리)
+            result[members[0].member_code] = (result[members[0].member_code] || 0) + needed * members[0].conversion_rate;
+          }
+        } else {
+          recurse(child.child_code, needed, next);
+        }
+      });
+    }
+    recurse(itemCode, qty, new Set());
+    return result;
+  },
+
+  // 멀티 시뮬레이션 — 그룹은 priority 순 분배
+  multiConsume(qtyMap) {
+    const remaining = Object.assign({}, Calc.inventoryToMap(State.inventory));
+    const consumption = {};
+
+    Object.entries(qtyMap).forEach(([code, qty]) => {
+      if (qty <= 0) return;
+      const expand = Calc.expandToRawWithDistribution(code, qty, remaining);
+      Object.entries(expand).forEach(([rawCode, used]) => {
+        remaining[rawCode] = (remaining[rawCode] || 0) - used;
+        consumption[rawCode] = (consumption[rawCode] || 0) + used;
+      });
+    });
+
+    return { remaining: remaining, consumption: consumption };
+  },
+
+  // 그룹 priority 순 분배 포함 펼치기
+  expandToRawWithDistribution(itemCode, qty, currentInventory) {
+    const result = {};
+    function recurse(code, amount, visited) {
+      if (visited.has(code)) return;
+      const next = new Set([...visited, code]);
+
+      const children = State.bomByParent[code] || [];
+      if (children.length === 0) {
+        result[code] = (result[code] || 0) + amount;
+        return;
+      }
+      children.forEach(child => {
+        const needed = child.qty_per_unit * amount;
+        if (child.child_type === 'group') {
+          // priority 순으로 멤버 재고 소진
+          const members = State.groupMembers[child.child_code] || [];
+          let remaining = needed;
+          for (const m of members) {
+            if (remaining <= 0) break;
+            const avail = Math.max(0, (currentInventory[m.member_code] || 0) - (result[m.member_code] || 0));
+            const consume = Math.min(remaining, avail / m.conversion_rate);
+            if (consume > 0) {
+              result[m.member_code] = (result[m.member_code] || 0) + consume * m.conversion_rate;
+              remaining -= consume;
+            }
+          }
+          // 부족분은 priority 1번에 누적 (UI에서 음수 표시)
+          if (remaining > 0 && members.length > 0) {
+            const first = members[0];
+            result[first.member_code] = (result[first.member_code] || 0) + remaining * first.conversion_rate;
+          }
+        } else {
+          recurse(child.child_code, needed, next);
+        }
+      });
+    }
+    recurse(itemCode, qty, new Set());
+    return result;
+  },
+
+  delayType(inbound, todayISO) {
+    if (inbound.status === '지연') return 'explicit';
+    if (inbound.status === '예정' && inbound.inbound_date < todayISO) return 'auto';
+    return null;
+  },
+
+  stockStatus(stock, safety) {
+    if (stock < safety) return 'short';
+    if (safety > 0 && stock < safety * 1.5) return 'warn';
+    return 'ok';
+  },
+};
+
+
+/* ════════════════════════════════════════════════════════
+   [4] ROUTER
+   ════════════════════════════════════════════════════════ */
+function goTo(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(screenId).classList.add('active');
+  switch (screenId) {
+    case 'screen-sim1':     Sim1.render(); break;
+    case 'screen-sim2':     Sim2.render(); break;
+    case 'screen-inv':      Inv.render();  break;
+    case 'screen-schedule': Sch.render();  break;
+    case 'screen-bom':      Bom.render();  break;
+  }
+}
+
+
+/* ════════════════════════════════════════════════════════
+   [5] SIM1 — 단일 시뮬레이터
+   ════════════════════════════════════════════════════════ */
+const Sim1 = {
+  initialized: false,
+
+  render() {
+    if (!this.initialized) this.init();
+    this.update();
+    this.renderMaterialTable();
+  },
+
+  init() {
+    // [v2] finished 항목만 드롭다운에 표시
+    const finished = State.items.filter(it => it.item_type === 'finished');
+    $('s1-prod').innerHTML = finished.map(p =>
+      `<option value="${p.item_code}">${escapeHtml(p.item_name)}</option>`
+    ).join('');
+
+    $('s1-prod').addEventListener('change', () => { this.onProdChange(); this.update(); });
+    $('s1-qty').addEventListener('input', () => this.update());
+    $('s1-target').addEventListener('change', () => this.update());
+    $('s1-search').addEventListener('input', e => {
+      State.sim1.search = e.target.value.trim();
+      this.renderMaterialTable();
+    });
+
+    // 전체 선택 / 해제 버튼
+    $('s1-ib-all').addEventListener('click', () => {
+      State.sim1.selectedInbounds = new Set(this._lastInboundIndexes || []);
+      this.update();
+    });
+    $('s1-ib-none').addEventListener('click', () => {
+      State.sim1.selectedInbounds = new Set();
+      this.update();
+    });
+
+    this.onProdChange();
+    this.initialized = true;
+  },
+
+  onProdChange() {
+    const prod = $('s1-prod').value;
+    const invMap = Calc.inventoryToMap(State.inventory);
+    const max = Calc.available(prod, invMap, new Set(), {});
+    const sl = $('s1-qty');
+    sl.max = max;
+    sl.value = Math.min(parseInt(sl.value || 0), max);
+    $('s1-disp').textContent = sl.value;
+
+    // 제품 변경 시 입고 선택 초기화 (다음 update에서 모두 체크 상태로 재구성)
+    State.sim1.selectedInbounds = null;
+
+    // 대상 제품 드롭다운 — finished 중 현재 제품 제외
+    const targetSel = $('s1-target');
+    const others = State.items.filter(it => it.item_type === 'finished' && it.item_code !== prod);
+    const prev = targetSel.value;
+    targetSel.innerHTML = others.map(p =>
+      `<option value="${p.item_code}">${escapeHtml(p.item_name)}</option>`
+    ).join('');
+    if (others.find(p => p.item_code === prev)) targetSel.value = prev;
+  },
+
+  update() {
+    const prod = $('s1-prod').value;
+    const qty = parseInt($('s1-qty').value || 0);
+    const target = $('s1-target').value;
+    $('s1-disp').textContent = qty;
+
+    const invMap = Calc.inventoryToMap(State.inventory);
+
+    // 잔여 재고 (생산 시뮬레이션)
+    const consumption = qty > 0 ? Calc.expandToRawWithDistribution(prod, qty, invMap) : {};
+    const remInv = Object.assign({}, invMap);
+    Object.entries(consumption).forEach(([code, used]) => {
+      remInv[code] = (remInv[code] || 0) - used;
+    });
+
+    // 대상 제품 가능 수량 (별개 기능)
+    let targetMax = 0;
+    if (target) {
+      targetMax = Math.max(0, Calc.available(target, remInv, new Set(), {}));
+    }
+    $('s1-target-label').textContent = target ? ('생산 후 ' + getItemName(target) + ' 가능 수량') : '대상 제품을 선택하세요';
+    $('s1-target-result').textContent = targetMax + ' 개';
+    $('s1-target-sub').textContent = target ? (getItemName(prod) + ' ' + qty + '개 생산 후 잔여 재고 기준') : '';
+
+    // 입고 후 추가 가능 — 현재 생산 제품(prod)의 자재에 해당하는 입고 중 체크된 것만 합산
+    {
+      // prod의 BOM에 포함된 모든 원자재·반제품 코드 수집
+      const prodMaterials = new Set();
+      function collectMaterials(itemCode, visited) {
+        if (visited.has(itemCode)) return;
+        const next = new Set([...visited, itemCode]);
+        const kids = State.bomByParent[itemCode] || [];
+        kids.forEach(b => {
+          if (b.child_type === 'group') {
+            (State.groupMembers[b.child_code] || []).forEach(m => prodMaterials.add(m.member_code));
+          } else {
+            prodMaterials.add(b.child_code);
+            collectMaterials(b.child_code, next);
+          }
+        });
+      }
+      collectMaterials(prod, new Set());
+
+      // 이 제품의 자재에 해당하는 예정 입고 + 인덱스 기록
+      const relevantInbound = State.inbound
+        .map((ib, idx) => ({ ib, idx }))
+        .filter(({ib}) => ib.status === '예정' && prodMaterials.has(ib.item_code));
+
+      // selectedInbounds 초기화 — 처음에는 모두 체크 상태
+      if (State.sim1.selectedInbounds === null) {
+        State.sim1.selectedInbounds = new Set(relevantInbound.map(({idx}) => idx));
+      }
+
+      // 체크된 입고만 합산
+      const curMax = Calc.available(prod, invMap, new Set(), {});
+      const merged = Object.assign({}, invMap);
+      relevantInbound.forEach(({ib, idx}) => {
+        if (State.sim1.selectedInbounds.has(idx)) {
+          merged[ib.item_code] = (merged[ib.item_code] || 0) + ib.quantity;
+        }
+      });
+      const newMax = Calc.available(prod, merged, new Set(), {});
+      const addable = Math.max(0, newMax - curMax);
+
+      $('s1-after').textContent = '+' + addable + '개';
+
+      // 안내 문구 (체크박스 카드와 별개)
+      if (relevantInbound.length === 0) {
+        $('s1-inbound').innerHTML = '<div style="color:var(--text-tertiary);padding:4px 0;">' + getItemName(prod) + '의 자재에 입고 예정이 없습니다</div>';
+      } else {
+        $('s1-inbound').innerHTML = '';
+      }
+
+      // 체크박스 입고 카드 렌더링
+      Sim1.renderInboundChecklist(relevantInbound);
+    }
+
+    // BOM 충족 현황 (1단계)
+    $('s1-bom-title').textContent = getItemName(prod) + ' BOM 충족 현황 (' + qty + '개 기준)';
+    const children = State.bomByParent[prod] || [];
+    $('s1-bom').innerHTML = children.map(b => {
+      const required = b.qty_per_unit * qty;
+      let stock = 0, displayName = b.child_code, badge = '';
+
+      if (b.child_type === 'group') {
+        const members = State.groupMembers[b.child_code] || [];
+        stock = members.reduce((s, m) => s + ((invMap[m.member_code] || 0) * m.conversion_rate), 0);
+        displayName = getGroupName(b.child_code);
+        badge = typeBadge('group');
+      } else {
+        // 반제품이면 가용량 = 재고 + 추가 생산
+        stock = Calc.available(b.child_code, invMap, new Set(), {});
+        displayName = getItemName(b.child_code);
+        badge = typeBadge(getItemType(b.child_code));
+      }
+
+      const ok = stock >= required;
+      return `<li>
+        <div class="bom-name">
+          <div class="bom-name-text">${escapeHtml(displayName)}${badge}</div>
+          <div class="bom-meta">필요 ${required} / 가용 ${Math.floor(stock)}</div>
+        </div>
+        <span class="pill ${ok ? 'pill-ok' : 'pill-danger'}">${ok ? '충족' : '부족'}</span>
+      </li>`;
+    }).join('');
+  },
+
+  // 입고 일정 체크리스트 렌더링 (체크박스로 동적 계산)
+  renderInboundChecklist(relevantInbound) {
+    const card = $('s1-ib-card');
+    const list = $('s1-ib-list');
+    const countEl = $('s1-ib-count');
+
+    // 마지막 인덱스 목록 저장 (전체 선택 버튼용)
+    this._lastInboundIndexes = relevantInbound.map(({idx}) => idx);
+
+    if (relevantInbound.length === 0) {
+      card.style.display = 'none';
+      return;
+    }
+    card.style.display = '';
+
+    // 입고 예정일 오름차순 정렬
+    const sorted = relevantInbound.slice().sort((a, b) => {
+      const da = String(a.ib.inbound_date), db = String(b.ib.inbound_date);
+      return da.localeCompare(db);
+    });
+
+    const checkedCount = sorted.filter(({idx}) => State.sim1.selectedInbounds.has(idx)).length;
+    countEl.textContent = `(${checkedCount} / ${sorted.length}건 선택)`;
+
+    list.innerHTML = sorted.map(({ib, idx}) => {
+      const checked = State.sim1.selectedInbounds.has(idx);
+      const diff = daysDiff(ib.inbound_date, State.today);
+      const diffText = diff < 0 ? Math.abs(diff) + '일 경과'
+                     : diff === 0 ? '오늘'
+                     : diff === 1 ? '내일'
+                     : 'D-' + diff;
+      const diffClass = diff < 0 ? 'text-danger' : diff <= 7 ? 'text-warn' : 'text-info';
+
+      return `<li>
+        <label class="ib-row-label ${checked ? '' : 'unchecked'}">
+          <input type="checkbox" data-ib-idx="${idx}" ${checked ? 'checked' : ''}>
+          <div class="ib-row-info">
+            <div class="ib-row-name">${escapeHtml(getItemName(ib.item_code))}</div>
+            <div class="ib-row-meta">
+              <span>${escapeHtml(ib.inbound_date)}</span>
+              <span class="${diffClass}">${diffText}</span>
+              ${ib.po_number ? `<span>· ${escapeHtml(ib.po_number)}</span>` : ''}
+            </div>
+          </div>
+          <div class="ib-row-qty">+${ib.quantity}개</div>
+        </label>
+      </li>`;
+    }).join('');
+
+    // 체크박스 이벤트 바인딩
+    list.querySelectorAll('input[type=checkbox]').forEach(cb => {
+      cb.addEventListener('change', e => {
+        const idx = parseInt(e.target.dataset.ibIdx);
+        if (e.target.checked) State.sim1.selectedInbounds.add(idx);
+        else State.sim1.selectedInbounds.delete(idx);
+        this.update();
+      });
+    });
+  },
+
+  renderMaterialTable() {
+    const q = State.sim1.search;
+    // raw + semi만 표시 (재고가 있는 것)
+    const filtered = State.inventory.filter(inv => {
+      const name = getItemName(inv.item_code);
+      return name.toLowerCase().includes(q.toLowerCase()) ||
+             inv.item_code.toLowerCase().includes(q.toLowerCase());
+    });
+    $('s1-meta').textContent = q
+      ? `검색결과 ${filtered.length}/${State.inventory.length}개`
+      : `전체 ${State.inventory.length}개 자재`;
+    document.querySelector('[data-clear="s1-search"]').classList.toggle('visible', q.length > 0);
+
+    const tbody = $('s1-mat-tbody');
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" class="empty">검색 결과 없음</td></tr>';
+      return;
+    }
+    tbody.innerHTML = filtered.map(inv => {
+      const status = Calc.stockStatus(inv.current_stock, inv.safety_stock);
+      const color = status === 'short' ? 'var(--text-danger)' :
+                    status === 'warn'  ? 'var(--text-warning)' : 'var(--text-success)';
+      const pillCls = status === 'short' ? 'pill-danger' :
+                      status === 'warn'  ? 'pill-warn' : 'pill-ok';
+      const pillTxt = status === 'short' ? '부족' :
+                      status === 'warn'  ? '주의' : '충족';
+      const pct = inv.safety_stock > 0
+        ? Math.min(100, Math.round((inv.current_stock / (inv.safety_stock * 3)) * 100))
+        : 100;
+      const stockCls = status === 'short' ? 'text-danger' :
+                       status === 'warn'  ? 'text-warn' : '';
+      const itemType = getItemType(inv.item_code);
+      return `<tr>
+        <td>${highlight(getItemName(inv.item_code), q)}${typeBadge(itemType)}</td>
+        <td><span class="${stockCls}">${inv.current_stock}</span></td>
+        <td><span class="bar-bg"><span class="bar-fill" style="width:${pct}%;background:${color};"></span></span></td>
+        <td><span class="pill ${pillCls}">${pillTxt}</span></td>
+      </tr>`;
+    }).join('');
+  },
+};
+
+
+/* ════════════════════════════════════════════════════════
+   [6] SIM2 — 멀티 시뮬레이터
+   ════════════════════════════════════════════════════════ */
+const Sim2 = {
+  initialized: false,
+
+  render() {
+    if (!this.initialized) this.init();
+    this.renderSliders();
+    this.update();
+  },
+
+  init() {
+    $('s2-prod-search').addEventListener('input', e => {
+      State.sim2.prodSearch = e.target.value.trim();
+      this.renderSliders();
+    });
+    $('s2-mat-search').addEventListener('input', e => {
+      State.sim2.matSearch = e.target.value.trim();
+      this.renderMaterialTable();
+    });
+    $('s2-reset').addEventListener('click', () => this.reset());
+
+    document.querySelectorAll('[data-type-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-type-filter]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        State.sim2.typeFilter = btn.dataset.typeFilter;
+        this.renderMaterialTable();
+      });
+    });
+
+    this.initialized = true;
+  },
+
+  reset() {
+    State.items.filter(it => it.item_type === 'finished').forEach(p => {
+      State.sim2.qtyMap[p.item_code] = 0;
+    });
+    this.renderSliders();
+    this.update();
+  },
+
+  renderSliders() {
+    const q = State.sim2.prodSearch;
+    const finished = State.items.filter(it => it.item_type === 'finished');
+    const filtered = finished.filter(p =>
+      p.item_name.toLowerCase().includes(q.toLowerCase()) ||
+      p.item_code.toLowerCase().includes(q.toLowerCase())
+    );
+    $('s2-prod-meta').textContent = q
+      ? `검색결과 ${filtered.length}/${finished.length}개`
+      : `전체 ${finished.length}개 제품`;
+    document.querySelector('[data-clear="s2-prod-search"]').classList.toggle('visible', q.length > 0);
+
+    const invMap = Calc.inventoryToMap(State.inventory);
+    const c = $('s2-sliders');
+
+    if (filtered.length === 0) {
+      c.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-tertiary);font-size:12px;">검색 결과 없음</div>';
+      return;
+    }
+
+    c.innerHTML = filtered.map(p => {
+      const max = Calc.available(p.item_code, invMap, new Set(), {});
+      const val = State.sim2.qtyMap[p.item_code] || 0;
+      return `<div class="prod-row">
+        <span class="prod-label">${highlight(p.item_name, q)}</span>
+        <input type="range" data-prod="${p.item_code}" min="0" max="${max}" value="${val}" step="1">
+        <span class="prod-qty" data-prod-qty="${p.item_code}">${val}</span>
+        <span class="prod-max">최대 ${max}</span>
+      </div>`;
+    }).join('');
+
+    c.querySelectorAll('input[type=range]').forEach(sl => {
+      sl.addEventListener('input', e => {
+        const prod = e.target.dataset.prod;
+        const v = parseInt(e.target.value);
+        State.sim2.qtyMap[prod] = v;
+        c.querySelector(`[data-prod-qty="${prod}"]`).textContent = v;
+        this.update();
+      });
+    });
+  },
+
+  update() {
+    this.renderMaterialTable();
+    this.renderRemainGrid();
+  },
+
+  renderMaterialTable() {
+    const q = State.sim2.matSearch;
+    const filter = State.sim2.typeFilter;
+    const result = Calc.multiConsume(State.sim2.qtyMap);
+    const invMap = Calc.inventoryToMap(State.inventory);
+
+    // type 필터 적용
+    const visibleInv = State.inventory.filter(inv => {
+      if (filter === 'all') return true;
+      return getItemType(inv.item_code) === filter;
+    });
+
+    const filtered = visibleInv.filter(inv => {
+      const name = getItemName(inv.item_code);
+      return name.toLowerCase().includes(q.toLowerCase()) ||
+             inv.item_code.toLowerCase().includes(q.toLowerCase());
+    });
+
+    $('s2-mat-meta').textContent = q
+      ? `검색결과 ${filtered.length}/${visibleInv.length}개`
+      : `전체 ${visibleInv.length}개 자재`;
+    document.querySelector('[data-clear="s2-mat-search"]').classList.toggle('visible', q.length > 0);
+
+    // 부족 자재 (전체 기준)
+    const shortAll = State.inventory.filter(inv => {
+      const left = result.remaining[inv.item_code];
+      return left !== undefined && left < 0;
+    });
+
+    const tbody = $('s2-mat-tbody');
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty">검색 결과 없음</td></tr>';
+    } else {
+      tbody.innerHTML = filtered.map(inv => {
+        const stock = inv.current_stock;
+        const left = result.remaining[inv.item_code] !== undefined ? result.remaining[inv.item_code] : stock;
+        const used = stock - left;
+        const pct = stock > 0 ? Math.round(Math.max(0, Math.min(100, (left / stock) * 100))) : 0;
+        let color = 'var(--text-success)', pillCls = 'pill-ok', pillTxt = '충족';
+        if (left < 0) { color = 'var(--text-danger)'; pillCls = 'pill-danger'; pillTxt = '부족'; }
+        else if (pct < 45) { color = 'var(--text-warning)'; pillCls = 'pill-warn'; pillTxt = '주의'; }
+        const leftHtml = left < 0 ? `<span class="text-danger">${left.toFixed(0)}</span>` : Math.floor(left);
+        const itemType = getItemType(inv.item_code);
+        return `<tr>
+          <td>${highlight(getItemName(inv.item_code), q)}${typeBadge(itemType)}</td>
+          <td>${stock}</td>
+          <td>${Math.floor(used)}</td>
+          <td>${leftHtml}</td>
+          <td><span class="bar-bg"><span class="bar-fill" style="width:${pct}%;background:${color};"></span></span> <span class="pill ${pillCls}">${pillTxt}</span></td>
+        </tr>`;
+      }).join('');
+    }
+
+    const bb = $('s2-bottleneck');
+    if (shortAll.length > 0) {
+      bb.style.display = 'block';
+      bb.innerHTML = '재고 부족: <strong>'
+        + shortAll.map(inv => escapeHtml(getItemName(inv.item_code))).join(', ')
+        + '</strong> — 수량을 줄여주세요';
+    } else {
+      bb.style.display = 'none';
+    }
+  },
+
+  renderRemainGrid() {
+    const result = Calc.multiConsume(State.sim2.qtyMap);
+    const finished = State.items.filter(it => it.item_type === 'finished');
+
+    $('s2-rem-grid').innerHTML = finished.map(p => {
+      const add = Math.max(0, Calc.available(p.item_code, result.remaining, new Set(), {}));
+      return `<div class="rem-chip">
+        <div class="rc-label">${escapeHtml(p.item_name)}</div>
+        <div class="rc-val ${add === 0 ? 'zero' : ''}">${add}개</div>
+      </div>`;
+    }).join('');
+  },
+};
+
+
+/* ════════════════════════════════════════════════════════
+   [7] INV — 자재 현황
+   ════════════════════════════════════════════════════════ */
+const Inv = {
+  initialized: false,
+
+  render() {
+    if (!this.initialized) this.init();
+    this.renderTable();
+    this.renderUpcoming();
+    this.renderForecast();
+  },
+
+  init() {
+    $('inv-search').addEventListener('input', e => {
+      State.inv.search = e.target.value.trim();
+      this.renderTable();
+    });
+    document.querySelectorAll('[data-inv-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-inv-filter]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        State.inv.typeFilter = btn.dataset.invFilter;
+        this.renderTable();
+      });
+    });
+    this.initialized = true;
+  },
+
+  renderTable() {
+    const q = State.inv.search;
+    const filter = State.inv.typeFilter;
+
+    const visible = State.inventory.filter(inv => {
+      if (filter === 'all') return true;
+      return getItemType(inv.item_code) === filter;
+    });
+    const filtered = visible.filter(inv => {
+      const name = getItemName(inv.item_code);
+      return name.toLowerCase().includes(q.toLowerCase()) ||
+             inv.item_code.toLowerCase().includes(q.toLowerCase());
+    });
+
+    $('inv-meta').textContent = q
+      ? `검색결과 ${filtered.length}/${visible.length}개`
+      : `전체 ${visible.length}개 자재`;
+    document.querySelector('[data-clear="inv-search"]').classList.toggle('visible', q.length > 0);
+
+    // 부족 자재 알림 (전체 기준)
+    const shortAll = State.inventory.filter(inv =>
+      Calc.stockStatus(inv.current_stock, inv.safety_stock) === 'short'
+    );
+    const alert = $('inv-alert');
+    if (shortAll.length > 0) {
+      alert.style.display = 'block';
+      alert.innerHTML = '재고 부족 자재: ' + shortAll.map(inv =>
+        escapeHtml(getItemName(inv.item_code)) + ' (' + inv.current_stock + ' / ' + inv.safety_stock + ')'
+      ).join(' · ');
+    } else {
+      alert.style.display = 'none';
+    }
+
+    const tbody = $('inv-tbody');
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty">검색 결과 없음</td></tr>';
+      return;
+    }
+    tbody.innerHTML = filtered.map(inv => {
+      const status = Calc.stockStatus(inv.current_stock, inv.safety_stock);
+      const color = status === 'short' ? 'var(--text-danger)' :
+                    status === 'warn'  ? 'var(--text-warning)' : 'var(--text-success)';
+      const pillCls = status === 'short' ? 'pill-danger' :
+                      status === 'warn'  ? 'pill-warn' : 'pill-ok';
+      const pillTxt = status === 'short' ? '부족' :
+                      status === 'warn'  ? '주의' : '충족';
+      const pct = inv.safety_stock > 0
+        ? Math.min(100, Math.round((inv.current_stock / (inv.safety_stock * 3)) * 100))
+        : 100;
+      const stockCls = status === 'short' ? 'text-danger' :
+                       status === 'warn'  ? 'text-warn' : '';
+      const itemType = getItemType(inv.item_code);
+      return `<tr>
+        <td>${highlight(getItemName(inv.item_code), q)}${typeBadge(itemType)}</td>
+        <td><span class="${stockCls}">${inv.current_stock}</span></td>
+        <td>${inv.safety_stock}</td>
+        <td><span class="bar-bg"><span class="bar-fill" style="width:${pct}%;background:${color};"></span></span></td>
+        <td><span class="pill ${pillCls}">${pillTxt}</span></td>
+      </tr>`;
+    }).join('');
+  },
+
+  renderUpcoming() {
+    const upcoming = State.inbound.filter(ib => ib.status !== '완료').slice(0, 6);
+    $('inv-inbound-list').innerHTML = upcoming.map(ib =>
+      `<div class="inbound-row-list">
+        <div>
+          <div class="ib-mat">${escapeHtml(getItemName(ib.item_code))}</div>
+          <div class="ib-date">${formatMonthDay(ib.inbound_date)}</div>
+        </div>
+        <div class="ib-qty">+${ib.quantity}개</div>
+      </div>`
+    ).join('') || '<div style="text-align:center;padding:10px;color:var(--text-tertiary);font-size:12px;">예정된 입고 없음</div>';
+  },
+
+  renderForecast() {
+    const sums = {};
+    State.inbound.filter(ib => ib.status === '예정').forEach(ib => {
+      sums[ib.item_code] = (sums[ib.item_code] || 0) + ib.quantity;
+    });
+    const tbody = $('inv-forecast-tbody');
+    const rows = Object.entries(sums).map(([code, sum]) => {
+      const inv = State.inventory.find(i => i.item_code === code);
+      if (!inv) return '';
+      const cur = inv.current_stock;
+      const after = cur + sum;
+      const curCls = cur < inv.safety_stock ? 'text-danger' : '';
+      return `<tr>
+        <td>${escapeHtml(getItemName(code))}</td>
+        <td><span class="${curCls}">${cur}</span></td>
+        <td class="text-info">+${sum}</td>
+        <td class="text-ok">${after}</td>
+      </tr>`;
+    }).filter(r => r);
+    tbody.innerHTML = rows.length > 0 ? rows.join('')
+      : '<tr><td colspan="4" class="empty">입고 예정 없음</td></tr>';
+  },
+};
+
+
+/* ════════════════════════════════════════════════════════
+   [8] SCH — 입고 일정 (v1.3과 동일)
+   ════════════════════════════════════════════════════════ */
+const Sch = {
+  initialized: false,
+
+  render() {
+    if (!this.initialized) this.init();
+    this.renderAll();
+  },
+
+  init() {
+    const td = parseDate(State.today);
+    State.sch.year = td.getFullYear();
+    State.sch.month = td.getMonth() + 1;
+
+    $('prev-m').addEventListener('click', () => {
+      State.sch.month--;
+      if (State.sch.month < 1) { State.sch.month = 12; State.sch.year--; }
+      this.renderAll();
+    });
+    $('next-m').addEventListener('click', () => {
+      State.sch.month++;
+      if (State.sch.month > 12) { State.sch.month = 1; State.sch.year++; }
+      this.renderAll();
+    });
+    $('sch-q').addEventListener('input', e => {
+      State.sch.search = e.target.value.trim();
+      this.renderAll();
+    });
+    this.initialized = true;
+  },
+
+  getFiltered() {
+    const q = State.sch.search;
+    if (!q) return State.inbound;
+    return State.inbound.filter(ib => {
+      const name = getItemName(ib.item_code);
+      return name.toLowerCase().includes(q.toLowerCase()) ||
+             ib.item_code.toLowerCase().includes(q.toLowerCase());
+    });
+  },
+
+  effectiveStatus(ib) {
+    const dt = Calc.delayType(ib, State.today);
+    if (dt === 'auto')     return 'auto-delayed';
+    if (dt === 'explicit') return 'delayed';
+    if (ib.status === '완료') return 'done';
+    return 'scheduled';
+  },
+
+  renderAll() {
+    this.renderSummary();
+    this.renderCalendar();
+    this.renderUpcoming();
+  },
+
+  renderSummary() {
+    const f = this.getFiltered();
+    const inMonth = f.filter(ib => isSameMonth(ib.inbound_date, State.sch.year, State.sch.month));
+    const sched = inMonth.filter(ib => ib.status === '예정');
+    const within7 = f.filter(ib => {
+      const diff = daysDiff(ib.inbound_date, State.today);
+      return diff >= 0 && diff <= 7 && ib.status !== '완료';
+    });
+    const delayed = f.filter(ib => Calc.delayType(ib, State.today) !== null);
+    const explicit = delayed.filter(ib => Calc.delayType(ib, State.today) === 'explicit');
+    const auto = delayed.filter(ib => Calc.delayType(ib, State.today) === 'auto');
+    const done = inMonth.filter(ib => ib.status === '완료');
+
+    $('sm-scheduled').innerHTML = sched.length + '<span style="font-size:11px;font-weight:400;color:var(--text-tertiary)"> 건</span>';
+    $('sm-scheduled-sub').textContent = '총 ' + sched.reduce((s, ib) => s + ib.quantity, 0).toLocaleString() + '개';
+
+    $('sm-7days').innerHTML = within7.length + '<span style="font-size:11px;font-weight:400;color:var(--text-tertiary)"> 건</span>';
+    $('sm-7days-sub').textContent = within7.length > 0
+      ? within7.slice(0, 2).map(ib => getItemName(ib.item_code)).join(', ')
+        + (within7.length > 2 ? ' 외 ' + (within7.length - 2) + '건' : '')
+      : '없음';
+
+    $('sm-delayed').innerHTML = delayed.length + '<span style="font-size:11px;font-weight:400;color:var(--text-tertiary)"> 건</span>';
+    const subParts = [];
+    if (explicit.length > 0) subParts.push('명시 ' + explicit.length + '건');
+    if (auto.length > 0) subParts.push('자동감지 ' + auto.length + '건');
+    $('sm-delayed-sub').textContent = subParts.join(' + ') || '없음';
+
+    $('sm-done').innerHTML = done.length + '<span style="font-size:11px;font-weight:400;color:var(--text-tertiary)"> 건</span>';
+    $('sm-done-sub').textContent = '총 ' + done.reduce((s, ib) => s + ib.quantity, 0).toLocaleString() + '개 입고됨';
+  },
+
+  renderCalendar() {
+    const f = this.getFiltered();
+    $('month-label').textContent = State.sch.year + '년 ' + State.sch.month + '월';
+
+    const firstDay = new Date(State.sch.year, State.sch.month - 1, 1).getDay();
+    const lastDate = new Date(State.sch.year, State.sch.month, 0).getDate();
+    const prevLast = new Date(State.sch.year, State.sch.month - 1, 0).getDate();
+
+    const cells = [];
+    for (let i = firstDay - 1; i >= 0; i--) cells.push({ day: prevLast - i, other: true });
+    for (let d = 1; d <= lastDate; d++) {
+      const dateISO = State.sch.year + '-' +
+        String(State.sch.month).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      cells.push({ day: d, other: false, date: dateISO });
+    }
+    while (cells.length % 7 !== 0) cells.push({ day: cells.length - lastDate - firstDay + 1, other: true });
+
+    $('cal-body').innerHTML = cells.map((c, i) => {
+      const dow = i % 7;
+      const dowCls = dow === 0 ? 'sun' : dow === 6 ? 'sat' : '';
+      const events = c.date ? f.filter(ib => ib.inbound_date === c.date) : [];
+      const isToday = c.date === State.today;
+      const hasOverdue = c.date && events.some(ib => this.effectiveStatus(ib) === 'auto-delayed');
+
+      let cls = 'cal-day';
+      if (c.other) cls += ' other-month';
+      else if (hasOverdue) cls += ' past-overdue';
+      else if (isToday) cls += ' today';
+      else if (events.length > 0) cls += ' has-events';
+
+      let evHtml = '';
+      events.slice(0, 2).forEach(ev => {
+        const es = this.effectiveStatus(ev);
+        evHtml += '<div class="event-mini ' + es + '">' +
+                  escapeHtml(getItemName(ev.item_code)) + '</div>';
+      });
+      if (events.length > 2) evHtml += '<div class="event-more">+' + (events.length - 2) + '건</div>';
+
+      const numCls = c.other ? '' : dowCls;
+      return '<div class="' + cls + '"><span class="cal-day-num ' + numCls + '">' +
+             c.day + '</span>' + evHtml + '</div>';
+    }).join('');
+  },
+
+  renderUpcoming() {
+    const f = this.getFiltered().filter(ib => ib.status !== '완료');
+    const sorted = f.slice().sort((a, b) => {
+      const aD = Calc.delayType(a, State.today) !== null;
+      const bD = Calc.delayType(b, State.today) !== null;
+      if (aD && !bD) return -1;
+      if (!aD && bD) return 1;
+      return a.inbound_date.localeCompare(b.inbound_date);
+    }).slice(0, 10);
+
+    if (sorted.length === 0) {
+      $('sch-upcoming').innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-tertiary);font-size:12px;">예정된 입고 없음</div>';
+      return;
+    }
+
+    $('sch-upcoming').innerHTML = sorted.map(ib => {
+      const d = parseDate(ib.inbound_date);
+      const diff = daysDiff(ib.inbound_date, State.today);
+      const es = this.effectiveStatus(ib);
+
+      const blockCls = (es === 'auto-delayed' || es === 'delayed') ? 'overdue' :
+                       diff <= 7 ? 'urgent' : diff <= 30 ? 'near' : 'future';
+      const diffText = diff < 0 ? Math.abs(diff) + '일 경과' :
+                       diff === 0 ? '오늘' : diff === 1 ? '내일' : 'D-' + diff;
+
+      const pillHtml = es === 'auto-delayed'
+        ? '<span class="status-pill auto-delayed">자동감지</span>'
+        : es === 'delayed'
+          ? '<span class="status-pill delayed">지연</span>'
+          : '<span class="status-pill scheduled">예정</span>';
+
+      return `<div class="upcoming-item">
+        <div class="up-date-block ${blockCls}">
+          <div class="up-date-month">${d.getMonth() + 1}월</div>
+          <div class="up-date-day">${d.getDate()}</div>
+        </div>
+        <div class="up-info">
+          <div class="up-mat">${highlight(getItemName(ib.item_code), State.sch.search)}</div>
+          <div class="up-meta">
+            <span>${diffText}</span><span>·</span>
+            <span>${escapeHtml(ib.po_number || '')}</span>${pillHtml}
+          </div>
+        </div>
+        <div class="up-qty">+${ib.quantity}개</div>
+      </div>`;
+    }).join('');
+  },
+};
+
+
+/* ════════════════════════════════════════════════════════
+   [9] BOM — BOM 탐색기 [v2 신규]
+   ════════════════════════════════════════════════════════ */
+const Bom = {
+  initialized: false,
+
+  render() {
+    if (!this.initialized) this.init();
+    this.renderList();
+    if (State.bom.selected) this.renderTree(State.bom.selected);
+  },
+
+  init() {
+    $('bom-search').addEventListener('input', e => {
+      State.bom.search = e.target.value.trim();
+      this.renderList();
+    });
+    this.initialized = true;
+  },
+
+  renderList() {
+    const q = State.bom.search;
+    const candidates = State.items.filter(it =>
+      it.item_type === 'finished' || it.item_type === 'semi'
+    );
+    const filtered = candidates.filter(it =>
+      it.item_name.toLowerCase().includes(q.toLowerCase()) ||
+      it.item_code.toLowerCase().includes(q.toLowerCase())
+    );
+
+    $('bom-meta').textContent = q
+      ? `검색결과 ${filtered.length}/${candidates.length}개`
+      : `전체 ${candidates.length}개 (완제품/반제품)`;
+    document.querySelector('[data-clear="bom-search"]').classList.toggle('visible', q.length > 0);
+
+    if (filtered.length === 0) {
+      $('bom-list').innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-tertiary);font-size:12px;">검색 결과 없음</div>';
+      return;
+    }
+
+    $('bom-list').innerHTML = filtered.map(it => {
+      const isSelected = State.bom.selected === it.item_code;
+      return `<div class="hbtn" data-bom-select="${it.item_code}" style="padding:8px 12px;margin-bottom:6px;${isSelected ? 'background:var(--bg-info);' : ''}">
+        <div class="hbtn-text">
+          <div class="hbtn-title">${highlight(it.item_name, q)}${typeBadge(it.item_type)}</div>
+          <div class="hbtn-desc" style="font-family:var(--font-mono);font-size:10px;">${escapeHtml(it.item_code)}</div>
+        </div>
+      </div>`;
+    }).join('');
+
+    $('bom-list').querySelectorAll('[data-bom-select]').forEach(el => {
+      el.addEventListener('click', () => {
+        State.bom.selected = el.dataset.bomSelect;
+        this.renderList();
+        this.renderTree(State.bom.selected);
+      });
+    });
+  },
+
+  renderTree(itemCode) {
+    const invMap = Calc.inventoryToMap(State.inventory);
+    $('bom-tree-title').textContent = getItemName(itemCode) + ' BOM 트리';
+
+    let html = '<div class="tree-container">';
+    html += this.buildNode(itemCode, 'item', 1, 0, new Set(), invMap);
+    html += '</div>';
+    $('bom-tree').innerHTML = html;
+  },
+
+  buildNode(code, type, qty, depth, visited, invMap) {
+    const indent = '&nbsp;&nbsp;'.repeat(depth * 2);
+    const prefix = depth === 0 ? '' : indent + '└── ';
+
+    if (visited.has(code)) {
+      return `<div>${prefix}<span class="text-danger">⚠ 순환 참조: ${escapeHtml(code)}</span></div>`;
+    }
+    const next = new Set([...visited, code]);
+
+    if (type === 'group') {
+      const groupName = getGroupName(code);
+      const members = State.groupMembers[code] || [];
+      const totalStock = members.reduce((s, m) => s + ((invMap[m.member_code] || 0) * m.conversion_rate), 0);
+
+      let html = `<div>${prefix}<span class="text-purple"><strong>${escapeHtml(groupName)}</strong></span> ${typeBadge('group')} <span class="tree-qty">x${qty}</span> <span class="tree-stock">[합 ${Math.floor(totalStock)}개]</span></div>`;
+      members.forEach(m => {
+        const stock = invMap[m.member_code] || 0;
+        html += `<div>${'&nbsp;&nbsp;'.repeat((depth + 1) * 2)}└── ${escapeHtml(getItemName(m.member_code))} ${typeBadge(getItemType(m.member_code))} <span class="tree-stock">[${stock}]</span></div>`;
+      });
+      return html;
+    }
+
+    const itemType = getItemType(code);
+    const itemName = getItemName(code);
+    const stock = invMap[code] || 0;
+    const available = Calc.available(code, invMap, new Set(), {});
+    const children = State.bomByParent[code] || [];
+
+    let stockInfo = '';
+    if (children.length === 0) {
+      stockInfo = `<span class="tree-stock">[재고 ${stock}]</span>`;
+    } else {
+      stockInfo = `<span class="tree-stock">[재고 ${stock} → 가용 ${available}]</span>`;
+    }
+
+    let html = `<div>${prefix}<strong>${escapeHtml(itemName)}</strong> ${typeBadge(itemType)} ${qty > 1 ? '<span class="tree-qty">x' + qty + '</span>' : ''} ${stockInfo}</div>`;
+
+    children.forEach(child => {
+      html += this.buildNode(child.child_code, child.child_type, child.qty_per_unit, depth + 1, next, invMap);
+    });
+
+    return html;
+  },
+};
+
+
+/* ════════════════════════════════════════════════════════
+   [10] BOOT — 초기화
+   ════════════════════════════════════════════════════════ */
+function boot() {
+  google.script.run
+    .withSuccessHandler(onDataReady)
+    .withFailureHandler(onDataError)
+    .getInitialData();
+}
+
+function onDataReady(data) {
+  $('loading').style.display = 'none';
+
+  if (!data || !data.ok) {
+    onDataError(new Error(data && data.error ? data.error : '데이터를 가져오지 못했습니다'));
+    return;
+  }
+
+  // 전역 상태 저장
+  State.items     = data.items;
+  State.groups    = data.groups;
+  State.bom       = data.bom;
+  State.inventory = data.inventory;
+  State.inbound   = data.inbound;
+  State.today     = data.today;
+  State.validation = data.validation || { ok: true, errors: [] };
+
+  // 인덱스 구축
+  buildIndexes();
+
+  // 무결성 오류 표시
+  if (!State.validation.ok && State.validation.errors.length > 0) {
+    $('validation-panel').style.display = 'block';
+    $('validation-list').innerHTML = State.validation.errors
+      .slice(0, 20)
+      .map(e => '<li>' + escapeHtml(e) + '</li>')
+      .join('');
+  }
+
+  // 오늘 날짜 표시
+  const dateText = '기준일 ' + State.today;
+  ['nav-today', 'sim1-today', 'inv-today', 'sch-today', 'bom-today'].forEach(id => {
+    if ($(id)) $(id).textContent = dateText;
+  });
+
+  // 화면 전환 버튼
+  document.querySelectorAll('[data-target]').forEach(btn => {
+    btn.addEventListener('click', () => goTo(btn.dataset.target));
+  });
+
+  // 검색 X 버튼
+  document.querySelectorAll('[data-clear]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const input = $(btn.dataset.clear);
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+    });
+  });
+
+  // 홈 화면 표시
+  goTo('screen-home');
+}
+
+function onDataError(err) {
+  $('loading').style.display = 'none';
+  const banner = $('error-banner');
+  banner.style.display = 'block';
+  banner.textContent = '오류: ' + (err && err.message ? err.message : err);
+}
+
+// 앱 시작
+boot();
+</script>
+</body>
+</html>
